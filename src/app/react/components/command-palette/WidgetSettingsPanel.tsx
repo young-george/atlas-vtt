@@ -136,13 +136,13 @@ export const WidgetSettingsPanel = React.memo(function WidgetSettingsPanel({
 
   const handleSubmit = (draft: WidgetDraft): void => {
     if (editingRow) {
-      const { label, icon, color, scope, segments, showCount } = draft;
+      const { label, icon, color, scope, segments, showCount, automaticCountType, automaticClockSecondsPerRound } = draft;
       if (editingRow.widget.type === 'clock') {
-        changeWidget(editingRow, { label, icon, color, scope, segments, showCount });
+        changeWidget(editingRow, { label, icon, color, scope, segments, showCount, automaticCountType, automaticClockSecondsPerRound });
         // A step of 0 clamps a filled clock to its new segment count.
         if (editingRow.inScene) stepCounter(store, editingRow.widget.id, 0);
       } else {
-        changeWidget(editingRow, { label, icon, color, scope });
+        changeWidget(editingRow, { label, icon, color, scope, automaticCountType, automaticClockSecondsPerRound });
       }
     } else {
       const base = {
@@ -154,6 +154,8 @@ export const WidgetSettingsPanel = React.memo(function WidgetSettingsPanel({
         visible: true,
         visibleToPlayers: true,
         order: Math.max(-1, ...rows.map((row) => row.widget.order)) + 1,
+        automaticCountType: draft.automaticCountType,
+        automaticClockSecondsPerRound: draft.automaticClockSecondsPerRound,
       };
       if (draft.type === 'timer') {
         addWidget({ ...base, type: 'timer', value: DEFAULT_TIMER_SECONDS, duration: DEFAULT_TIMER_SECONDS, direction: 'down' });

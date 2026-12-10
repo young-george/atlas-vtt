@@ -39,6 +39,17 @@ export function CounterWidgetDisplay({
   const [isEditing, setIsEditing] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const previousValue = useRef(value);
+  
+  const initiative = useStore(store, (state) => state.initiative);
+  const previousRound = useRef(initiative.round);
+
+  useEffect(() => {
+    if(widget.automaticCountType === 'none') return;
+    if (previousRound.current === initiative.round || initiative.round === 0 || previousRound.current === 0) return;
+    const delta = (initiative.round > previousRound.current ? 1 : -1) * (widget.automaticCountType === 'up' ? 1 : -1);
+    store.getState().setWidgetValue(widget.id, clampCounterValue(widget, widget.value + delta));
+    previousRound.current = initiative.round;
+  }, [initiative, previousRound]);
 
   // Pulse on every change, including ones synced from other views or undo/redo.
   useEffect(() => {

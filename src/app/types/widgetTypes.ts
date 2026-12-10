@@ -23,6 +23,7 @@ export interface Widget {
   order: number;
   /** Unset means `scene`. */
   scope?: WidgetScope;
+  automaticCountType: 'none' | 'up' | 'down';
 }
 
 export interface CounterWidget extends Widget {
@@ -47,6 +48,7 @@ export interface TimerWidget extends Widget {
   direction: 'down';
   /** Set while the timer runs. */
   running?: TimerRun;
+  automaticClockSecondsPerRound: number | undefined;
 }
 
 /** A progress clock (Blades in the Dark): a circle of `segments` wedges the GM fills one by one. */

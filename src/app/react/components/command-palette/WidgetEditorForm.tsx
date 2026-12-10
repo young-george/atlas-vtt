@@ -5,8 +5,9 @@ import { resolveWidgetIcon, type WidgetIcon } from '../../../types/widgetIcons';
 import type { WidgetScope, WidgetType } from '../../../types/widgetTypes';
 import { CLOCK_SEGMENT_OPTIONS, DEFAULT_CLOCK_SEGMENTS } from '../../../utils/clockWidget';
 import { WidgetIconPicker } from '../WidgetIconPicker';
-import { SettingToggleRow } from './SettingRows';
+import {SettingRow, SettingToggleRow} from './SettingRows';
 import { t } from '../../../i18n';
+import {ObsidianMenuDropdown} from "src/app/packages/components/shared/ObsidianMenuDropdown.tsx";
 
 export interface WidgetDraft {
   type: WidgetType;
@@ -18,6 +19,8 @@ export interface WidgetDraft {
   segments: number;
   /** Whether a clock shows "filled/segments" in its centre; ignored by other types. */
   showCount: boolean;
+  automaticCountType: 'none' | 'up' | 'down';
+  automaticClockSecondsPerRound: number | undefined;
 }
 
 interface WidgetEditorFormProps {
@@ -38,6 +41,12 @@ const WIDGET_TYPES: { type: WidgetType; label: string }[] = [
 
 const DEFAULT_COLOR = '#ffc107';
 
+const AUTOMATIC_COUNT_OPTIONS = {
+  none: "Don't count",
+  up: 'Count up',
+  down: 'Count down',
+};
+
 export function WidgetEditorForm({
   initial,
   canShareWithCollection,
@@ -52,6 +61,8 @@ export function WidgetEditorForm({
   const [color, setColor] = useState(initial?.color ?? DEFAULT_COLOR);
   const [scope, setScope] = useState<WidgetScope>(initial?.scope ?? 'scene');
   const [segments, setSegments] = useState(initial?.segments ?? DEFAULT_CLOCK_SEGMENTS);
+  const [automaticCountType, setAutomaticCountType] = useState<'none' | 'up' | 'down'>(initial?.automaticCountType ?? 'none');
+  const [automaticClockSecondsPerRound, setAutomaticClockSecondsPerRound] = useState<number | undefined>(initial?.automaticClockSecondsPerRound);
   // New clocks show their count; existing ones keep what they were saved with.
   const [showCount, setShowCount] = useState(isNew || initial?.showCount === true);
   const typeLabelId = useId();
@@ -63,7 +74,7 @@ export function WidgetEditorForm({
   const submit = (e: React.SubmitEvent<HTMLFormElement>): void => {
     e.preventDefault();
     if (!trimmedLabel) return;
-    onSubmit({ type, label: trimmedLabel, icon, color, scope, segments, showCount });
+    onSubmit({ type, label: trimmedLabel, icon, color, scope, segments, showCount, automaticCountType, automaticClockSecondsPerRound });
   };
 
   return (
@@ -136,6 +147,7 @@ export function WidgetEditorForm({
           onToggle={() => setShowCount(!showCount)}
         />
       )}
+      
 
       <WidgetIconPicker label={t('widgets.icon')} value={icon} onChange={setIcon} color={color} />
 
@@ -148,6 +160,33 @@ export function WidgetEditorForm({
         />
       )}
 
+      <SettingRow label="Count automatically with combat rounds"
+        hint="Automatically count up or down based on combat rounds."
+      >
+        <ObsidianMenuDropdown
+            className="atlas-setting-dropdown"
+            value={automaticCountType}
+            options={AUTOMATIC_COUNT_OPTIONS}
+            onChange={countType => {
+              setAutomaticCountType(countType as 'none' | 'up' | 'down');
+            }}
+        />
+      </SettingRow>
+
+      {type === 'timer' && automaticCountType !== 'none' && (
+          <SettingRow label="Seconds per round" hint="The number of 'realtime' seconds per round for your game system.">
+            <input
+                type="text"
+                inputMode="decimal"
+                className="atlas-setting-input atlas-setting-input--sm"
+                value={automaticClockSecondsPerRound}
+                placeholder="6"
+                // aria-label={unit ? t('grid.distancePerCellIn', { unit }) : t('grid.distancePerCell')}
+                onChange={(event) => setAutomaticClockSecondsPerRound(Number(event.target.value))}
+            />
+          </SettingRow>
+      )}
+      
       <div className="atlas-widget-editor-actions">
         <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
           {t('common.cancel')}

@@ -53,6 +53,17 @@ export function ClockWidgetDisplay({
     onValueChange(widget.id);
   }, [value, widget.id, onValueChange]);
 
+  const initiative = useStore(store, (state) => state.initiative);
+  const previousRound = useRef(initiative.round);
+
+  useEffect(() => {
+    if(widget.automaticCountType === 'none') return;
+    if (previousRound.current === initiative.round || initiative.round === 0 || previousRound.current === 0) return;
+    const delta = (initiative.round > previousRound.current ? 1 : -1) * (widget.automaticCountType === 'up' ? 1 : -1);
+    store.getState().setWidgetValue(widget.id, clampCounterValue(widget, widget.value + delta));
+    previousRound.current = initiative.round;
+  }, [initiative, previousRound]);
+  
   const step = (delta: number): void => {
     stepCounter(store, widget.id, delta);
     onInteraction(widget.id);

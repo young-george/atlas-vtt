@@ -9,6 +9,8 @@ import { DEFAULT_TIMER_COLOR, formatTimerTime, resetTimer, startedTimer, timerAt
 import { useTimerClock } from '../hooks/useTimerClock';
 import { t } from '../../i18n';
 import { widgetMotionMark } from '../../initiative/motion/turnMotion';
+import {useStore} from "zustand";
+import {clampCounterValue} from "src/app/utils/counterWidget.ts";
 
 interface TimerWidgetDisplayProps {
   widget: TimerWidget;
@@ -111,7 +113,21 @@ export function TimerWidgetDisplay({
       if (expireTimeoutRef.current) window.clearTimeout(expireTimeoutRef.current);
     };
   }, []);
+  
+  const initiative = useStore(store, (state) => state.initiative);
+  const previousRound = useRef(initiative.round);
 
+  useEffect(() => {
+    if (previousRound.current === initiative.round || initiative.round === 0 || previousRound.current === 0) return;
+    let delta = initiative.round > previousRound.current ? (widget.automaticClockSecondsPerRound ?? 0) : 0 - (widget.automaticClockSecondsPerRound ?? 0);
+    delta = (widget.automaticCountType === 'up' ? 1 : -1) * delta;
+    const currentDuration = store.getState().widgetSettings.widgets[widget.id]?.value ?? widget.duration ?? 300;
+    const newDuration = currentDuration + delta;
+    store.getState().updateWidget(widget.id, { duration: newDuration });
+    store.getState().setTimerState(widget.id, { value: newDuration });    
+    previousRound.current = initiative.round;
+  }, [initiative, previousRound]);
+  
   const shownSeconds = useTimerClock(store, widget, rootRef, () => {
     setIsExpired(true);
     view?.serviceManager?.getSoundEffectService?.()?.playTimerDing();
